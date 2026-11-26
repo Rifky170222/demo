@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TITIPIN – Demo</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#1f2430;--mut:#6b7385;--pri:#4f46e5;--bd:#e3e7f0;--ok:#16a34a;--wr:#d97706;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141b;--card:#1c2030;--tx:#eceff6;--mut:#9aa3b8;--bd:#2c3248;--pri:#818cf8}}
+:root[data-theme="dark"]{--bg:#12141b;--card:#1c2030;--tx:#eceff6;--mut:#9aa3b8;--bd:#2c3248;--pri:#818cf8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--bd);padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:sticky;top:env(safe-area-inset-top,0px)}
+header b{color:var(--pri);font-size:18px;margin-right:auto}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+button,.btn{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit}
+button.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}button.g.on{border-color:var(--pri);color:var(--pri)}
+main{max-width:860px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;background:var(--bd)}
+.tag.menunggu{background:#fef3c7;color:#92400e}.tag.diambil,.tag.dibawa{background:#dbeafe;color:#1e40af}.tag.selesai{background:#dcfce7;color:#166534}
+.hd{display:flex;justify-content:space-between;gap:8px;align-items:start}.mut{color:var(--mut);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.stats b{font-size:26px;display:block}
+.note{font-size:12px;color:var(--mut);text-align:center;margin:20px 0}
+</style></head><body>
+<header><b>📦 TITIPIN</b><nav id="nav"></nav></header>
+<main id="app"></main>
+<p class="note">Versi demo statis: data tersimpan di browser kamu saja. Versi lengkap memakai PHP + MySQL.</p>
+<script>
+const KAT=["Makanan & Minuman","Fotokopi & ATK","Obat & Kesehatan","Belanja Online","Lainnya"];
+const seed=[
+{id:1,nama:"Es Teh Jumbo",kat:0,jml:2,dari:"Kantin Pusat",ke:"Asrama B",biaya:3000,batas:"2026-12-01T12:00",by:"Rina",st:"menunggu",catatan:"Tanpa gula"},
+{id:2,nama:"Fotokopi Modul (50 lbr)",kat:1,jml:1,dari:"Fotokopi Gerbang",ke:"Gedung C",biaya:5000,batas:"2026-12-01T10:00",by:"Dimas",st:"menunggu",catatan:""},
+{id:3,nama:"Paracetamol",kat:2,jml:1,dari:"Apotek K24",ke:"Kos Melati",biaya:4000,batas:"2026-12-02T09:00",by:"Sari",st:"dibawa",by2:"Budi",catatan:""}];
+let S;try{S=JSON.parse(localStorage.getItem("titipin"))}catch(e){}
+S=S||{user:null,items:seed};
+const save=()=>{try{localStorage.setItem("titipin",JSON.stringify(S))}catch(e){}};
+let tab="cari";const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rp=n=>"Rp "+Number(n).toLocaleString("id-ID");
+function go(t){tab=t;render()}
+function login(role){const n=$("nm").value.trim()||(role=="admin"?"Admin":"Mahasiswa");S.user={nama:n,role};save();tab=role=="admin"?"dash":"cari";render()}
+function logout(){S.user=null;save();render()}
+function add(){const g=i=>$(i).value.trim();
+ if(!g("f_nama")||!g("f_dari")||!g("f_ke")||!$("f_ok").checked){alert("Lengkapi nama barang, lokasi, dan centang persetujuan.");return}
+ S.items.unshift({id:Date.now(),nama:g("f_nama"),kat:+$("f_kat").value,jml:+g("f_jml")||1,dari:g("f_dari"),ke:g("f_ke"),biaya:+g("f_biaya")||0,batas:g("f_batas"),by:S.user.nama,st:"menunggu",catatan:g("f_cat")});
+ save();go("saya")}
+function setSt(id,st){const i=S.items.find(x=>x.id==id);i.st=st;if(st=="dibawa")i.by2=S.user.nama;save();render()}
+function card(i,act){return`<div class="card"><div class="hd"><div><b>${esc(i.nama)}</b> ×${i.jml}<div class="mut">${KAT[i.kat]} · oleh ${esc(i.by)}</div></div><span class="tag ${i.st}">${i.st}</span></div>
+<div class="mut" style="margin:8px 0">📍 ${esc(i.dari)} → ${esc(i.ke)} · ⏰ ${i.batas?i.batas.replace("T"," "):"-"} · 💰 ${rp(i.biaya)}${i.by2?" · dibawa "+esc(i.by2):""}</div>${i.catatan?`<div class="mut">“${esc(i.catatan)}”</div>`:""}${act||""}</div>`}
+function render(){
+ const u=S.user,nav=$("nav");
+ if(!u){nav.innerHTML="";$("app").innerHTML=`<div class="card" style="max-width:380px;margin:40px auto"><h2 style="margin-top:0">Masuk ke TITIPIN</h2><p class="mut">Platform titip-menitip antar mahasiswa. Ini akun demo, tanpa password.</p><label>Nama</label><input id="nm" placeholder="Nama kamu"><div style="display:flex;gap:8px;margin-top:14px"><button onclick="login('mahasiswa')">Masuk Mahasiswa</button><button class="g" onclick="login('admin')">Masuk Admin</button></div></div>`;return}
+ const T=u.role=="admin"?[["dash","Dashboard"],["semua","Semua Titipan"]]:[["cari","Cari Titipan"],["buat","Buat Titipan"],["saya","Titipan Saya"],["bawa","Yang Saya Bawa"]];
+ nav.innerHTML=T.map(([k,l])=>`<button class="g ${tab==k?"on":""}" onclick="go('${k}')">${l}</button>`).join("")+`<button class="g" onclick="logout()">Keluar (${esc(u.nama)})</button>`;
+ const I=S.items;let h="";
+ if(tab=="cari")h="<h3>Titipan Tersedia</h3>"+(I.filter(i=>i.st=="menunggu"&&i.by!=u.nama).map(i=>card(i,`<button onclick="setSt(${i.id},'dibawa')">Ambil Titipan</button>`)).join("")||'<p class="mut">Belum ada titipan.</p>');
+ if(tab=="buat")h=`<div class="card"><h3 style="margin-top:0">Form Permintaan Titipan</h3><label>Nama barang</label><input id="f_nama"><div class="row"><div><label>Kategori</label><select id="f_kat">${KAT.map((k,n)=>`<option value="${n}">${k}</option>`).join("")}</select></div><div><label>Jumlah</label><input id="f_jml" type="number" min="1" value="1"></div><div><label>Lokasi pengambilan</label><input id="f_dari"></div><div><label>Lokasi tujuan</label><input id="f_ke"></div><div><label>Batas pengantaran</label><input id="f_batas" type="datetime-local"></div><div><label>Biaya jasa (Rp)</label><input id="f_biaya" type="number" min="0" value="3000"></div></div><label>Catatan</label><textarea id="f_cat" rows="2"></textarea><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input id="f_ok" type="checkbox" style="width:auto"> Saya setuju dengan ketentuan layanan</label><div style="margin-top:14px"><button onclick="add()">Kirim Titipan</button></div></div>`;
+ if(tab=="saya")h="<h3>Titipan Saya</h3>"+(I.filter(i=>i.by==u.nama).map(i=>card(i,i.st=="dibawa"?`<button onclick="setSt(${i.id},'selesai')">Tandai Selesai</button>`:"")).join("")||'<p class="mut">Kamu belum membuat titipan.</p>');
+ if(tab=="bawa")h="<h3>Titipan yang Saya Bawa</h3>"+(I.filter(i=>i.by2==u.nama).map(i=>card(i)).join("")||'<p class="mut">Belum ada.</p>');
+ if(tab=="dash"){const c=s=>I.filter(i=>i.st==s).length;h=`<h3>Dashboard Admin</h3><div class="stats"><div class="card">Total<b>${I.length}</b></div><div class="card">Menunggu<b>${c("menunggu")}</b></div><div class="card">Dibawa<b>${c("dibawa")}</b></div><div class="card">Selesai<b>${c("selesai")}</b></div></div><div class="card">Pendapatan jasa (selesai)<b style="font-size:22px;display:block">${rp(I.filter(i=>i.st=="selesai").reduce((a,i)=>a+i.biaya,0))}</b></div>`}
+ if(tab=="semua")h="<h3>Semua Titipan</h3>"+I.map(i=>card(i)).join("");
+ $("app").innerHTML=h}
+render();
+</script></body></html>
